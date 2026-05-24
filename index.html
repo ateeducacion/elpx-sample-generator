@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8fafc">
-  <meta name="description" content="Generador estático de archivos .elpx para eXeLearning">
-  <title>Generador ELPX</title>
+  <meta name="description" content="Static .elpx file generator for eXeLearning">
+  <title>ELPX Generator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -29,20 +29,40 @@
   <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased text-[14px]">
-  <a href="https://github.com/ateeducacion/elpx-sample-generator/" class="github-ribbon" aria-label="Fork me on GitHub">
-    <img width="149" height="149"
-         src="https://github.blog/wp-content/uploads/2008/12/forkme_right_darkblue_121621.png"
-         alt="Fork me on GitHub" loading="lazy">
+  <a href="https://github.com/ateeducacion/elpx-sample-generator/"
+     target="_blank" rel="noopener noreferrer"
+     aria-label="View source on GitHub"
+     data-i18n-attr="aria-label:github.fork"
+     class="github-corner">
+    <svg width="80" height="80" viewBox="0 0 250 250" aria-hidden="true">
+      <title data-i18n="github.fork">Fork me on GitHub</title>
+      <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"/>
+      <path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2"
+            fill="currentColor" class="github-octo-arm"/>
+      <path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z"
+            fill="currentColor"/>
+    </svg>
   </a>
   <main class="mx-auto flex min-h-screen max-w-2xl flex-col px-4 py-5 sm:px-6">
 
     <header class="mb-5 text-center">
-      <h1 class="font-display text-xl tracking-tight text-slate-950">Generador ELPX</h1>
-      <p class="mt-0.5 text-[11px] text-slate-400">Genera proyectos .elpx aleatorios desde el navegador</p>
+      <div class="flex items-start justify-end">
+        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+          <span class="sr-only" data-i18n="header.uiLanguage">Interface language</span>
+          <select id="uiLangSelect" aria-label="Interface language"
+                  data-i18n-attr="aria-label:header.uiLanguage"
+                  class="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-600 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+          </select>
+        </label>
+      </div>
+      <h1 class="font-display text-xl tracking-tight text-slate-950" data-i18n="header.title">ELPX Generator</h1>
+      <p class="mt-0.5 text-[11px] text-slate-400" data-i18n="header.subtitle">Generate random .elpx projects from your browser</p>
     </header>
 
     <!-- Stepper -->
-    <nav class="mb-5" aria-label="Progreso del asistente">
+    <nav class="mb-5" aria-label="Wizard progress" data-i18n-attr="aria-label:stepper.aria">
       <ol class="flex items-center justify-center">
         <li class="flex items-center">
           <button type="button" data-step-nav="0" class="wizard-step-btn group flex items-center gap-2">
@@ -50,7 +70,7 @@
               <span class="step-number">1</span>
               <svg class="step-check hidden h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
             </span>
-            <span class="hidden text-xs font-semibold transition-colors sm:block">Proyecto</span>
+            <span class="hidden text-xs font-semibold transition-colors sm:block" data-i18n="stepper.step1">Project</span>
           </button>
         </li>
         <li class="mx-3 sm:mx-5"><div class="step-line h-0.5 w-14 rounded-full bg-slate-200 transition-colors duration-300 sm:w-20"></div></li>
@@ -60,7 +80,7 @@
               <span class="step-number">2</span>
               <svg class="step-check hidden h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
             </span>
-            <span class="hidden text-xs font-semibold transition-colors sm:block">Contenido</span>
+            <span class="hidden text-xs font-semibold transition-colors sm:block" data-i18n="stepper.step2">Content</span>
           </button>
         </li>
       </ol>
@@ -73,24 +93,24 @@
         <!-- Step 1: Project + Export options -->
         <div data-step-panel="0" class="wizard-panel">
           <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-soft sm:p-5">
-            <h2 class="mb-0.5 text-sm font-bold text-slate-950">Datos del proyecto</h2>
-            <p class="mb-4 text-[11px] text-slate-400">Metadatos y opciones de exportacion del paquete.</p>
+            <h2 class="mb-0.5 text-sm font-bold text-slate-950" data-i18n="step1.title">Project data</h2>
+            <p class="mb-4 text-[11px] text-slate-400" data-i18n="step1.subtitle">Package metadata and export options.</p>
 
             <div class="grid gap-3.5">
               <div class="grid gap-3.5 sm:grid-cols-[1fr_150px]">
                 <label class="grid gap-1">
-                  <span class="text-xs font-medium text-slate-500">Titulo</span>
+                  <span class="text-xs font-medium text-slate-500" data-i18n="step1.fields.title">Title</span>
                   <input id="title" type="text" value="Proyecto eXeLearning aleatorio" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100">
                 </label>
                 <label class="grid gap-1">
-                  <span class="text-xs font-medium text-slate-500">Autor</span>
+                  <span class="text-xs font-medium text-slate-500" data-i18n="step1.fields.author">Author</span>
                   <input id="author" type="text" value="Generador ELPX" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100">
                 </label>
               </div>
 
               <!-- Language -->
               <div>
-                <span class="mb-1.5 block text-xs font-medium text-slate-500">Idioma</span>
+                <span class="mb-1.5 block text-xs font-medium text-slate-500" data-i18n="step1.fields.language">Language</span>
                 <div id="languageGroup" class="flex flex-wrap gap-1.5">
                   <label class="cursor-pointer"><input type="radio" name="language" value="es" checked class="peer sr-only"><span class="inline-block rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500 transition peer-checked:border-sky-400 peer-checked:bg-sky-50 peer-checked:text-sky-700">Espanol</span></label>
                   <label class="cursor-pointer"><input type="radio" name="language" value="en" class="peer sr-only"><span class="inline-block rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500 transition peer-checked:border-sky-400 peer-checked:bg-sky-50 peer-checked:text-sky-700">English</span></label>
@@ -103,7 +123,7 @@
 
               <!-- Theme -->
               <div>
-                <span class="mb-1.5 block text-xs font-medium text-slate-500">Tema</span>
+                <span class="mb-1.5 block text-xs font-medium text-slate-500" data-i18n="step1.fields.theme">Theme</span>
                 <div id="themeGroup" class="grid grid-cols-3 gap-2 sm:grid-cols-6">
                   <label class="theme-card cursor-pointer"><input type="radio" name="theme" value="base" checked class="peer sr-only"><div class="overflow-hidden rounded-lg border-2 border-slate-200 transition peer-checked:border-sky-500 peer-checked:ring-2 peer-checked:ring-sky-200"><img src="./assets/exelearning/themes/base/screenshot.png" alt="base" class="aspect-[4/3] w-full object-cover" loading="lazy"></div><span class="mt-0.5 block text-center text-[10px] font-medium text-slate-400 peer-checked:text-sky-700">base</span></label>
                   <label class="theme-card cursor-pointer"><input type="radio" name="theme" value="flux" class="peer sr-only"><div class="overflow-hidden rounded-lg border-2 border-slate-200 transition peer-checked:border-sky-500 peer-checked:ring-2 peer-checked:ring-sky-200"><img src="./assets/exelearning/themes/flux/screenshot.png" alt="flux" class="aspect-[4/3] w-full object-cover" loading="lazy"></div><span class="mt-0.5 block text-center text-[10px] font-medium text-slate-400 peer-checked:text-sky-700">flux</span></label>
@@ -116,43 +136,43 @@
 
               <!-- Export options -->
               <div>
-                <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Opciones</h3>
+                <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="options.heading">Options</h3>
                 <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-3">
-                  <label title="Incluye un campo de busqueda en el proyecto exportado" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
+                  <label data-i18n-attr="title:options.searchBox.tip" title="Include a search field in the exported project" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
                     <input id="searchBox" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium text-slate-600">Buscador</span>
+                    <span class="text-xs font-medium text-slate-600" data-i18n="options.searchBox">Search box</span>
                   </label>
-                  <label title="Muestra botones Anterior/Siguiente para navegar entre paginas" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
+                  <label data-i18n-attr="title:options.pagination.tip" title="Show Previous/Next buttons to navigate between pages" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
                     <input id="pagination" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium text-slate-600">Paginacion</span>
+                    <span class="text-xs font-medium text-slate-600" data-i18n="options.pagination">Pagination</span>
                   </label>
-                  <label title="Muestra el numero de pagina actual y el total" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
+                  <label data-i18n-attr="title:options.pageCounter.tip" title="Show the current page number and total" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
                     <input id="pageCounter" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium text-slate-600">Contador</span>
+                    <span class="text-xs font-medium text-slate-600" data-i18n="options.pageCounter">Counter</span>
                   </label>
-                  <label title="Anade un enlace a eXeLearning en el pie del proyecto" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
+                  <label data-i18n-attr="title:options.exeLink.tip" title="Add a link to eXeLearning in the project footer" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
                     <input id="exeLink" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium text-slate-600">Enlace eXe</span>
+                    <span class="text-xs font-medium text-slate-600" data-i18n="options.exeLink">eXe link</span>
                   </label>
-                  <label title="Incluye la barra de accesibilidad de eXeLearning" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
+                  <label data-i18n-attr="title:options.accessibility.tip" title="Include the eXeLearning accessibility bar" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
                     <input id="accessibility" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium text-slate-600">Accesibilidad</span>
+                    <span class="text-xs font-medium text-slate-600" data-i18n="options.accessibility">Accessibility</span>
                   </label>
-                  <label title="Carga MathJax para renderizar formulas LaTeX" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
+                  <label data-i18n-attr="title:options.mathjax.tip" title="Load MathJax to render LaTeX formulas" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
                     <input id="mathjax" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium text-slate-600">MathJax</span>
+                    <span class="text-xs font-medium text-slate-600" data-i18n="options.mathjax">MathJax</span>
                   </label>
-                  <label title="Anade un pie de pagina al proyecto con texto del generador" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
+                  <label data-i18n-attr="title:options.footer.tip" title="Add a project footer with generator text" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
                     <input id="footer" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium text-slate-600">Footer</span>
+                    <span class="text-xs font-medium text-slate-600" data-i18n="options.footer">Footer</span>
                   </label>
-                  <label title="Incluye los archivos fuente del proyecto dentro del paquete" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
+                  <label data-i18n-attr="title:options.exportSource.tip" title="Include the project source files inside the package" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
                     <input id="exportSource" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium text-slate-600">Source</span>
+                    <span class="text-xs font-medium text-slate-600" data-i18n="options.exportSource">Source</span>
                   </label>
-                  <label title="Anade duracion y agrupamiento a cada iDevice" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
+                  <label data-i18n-attr="title:options.timing.tip" title="Add duration and grouping to each iDevice" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 transition hover:bg-slate-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50">
                     <input id="timing" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium text-slate-600">Tiempos</span>
+                    <span class="text-xs font-medium text-slate-600" data-i18n="options.timing">Timing</span>
                   </label>
                 </div>
               </div>
@@ -163,51 +183,51 @@
         <!-- Step 2: Structure + Content + Images -->
         <div data-step-panel="1" class="wizard-panel hidden">
           <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-soft sm:p-5">
-            <h2 class="mb-0.5 text-sm font-bold text-slate-950">Estructura y contenido</h2>
-            <p class="mb-4 text-[11px] text-slate-400">Define paginas, bloques, tipos de contenido e imagenes.</p>
+            <h2 class="mb-0.5 text-sm font-bold text-slate-950" data-i18n="step2.title">Structure and content</h2>
+            <p class="mb-4 text-[11px] text-slate-400" data-i18n="step2.subtitle">Define pages, blocks, content types and images.</p>
 
             <div class="grid gap-4">
               <!-- Structure sliders -->
               <div>
-                <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Estructura</h3>
+                <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="structure.heading">Structure</h3>
                 <div class="grid gap-3">
                   <label class="grid gap-1">
                     <div class="flex items-center justify-between">
-                      <span class="text-xs font-medium text-slate-500">Paginas raiz</span>
+                      <span class="text-xs font-medium text-slate-500" data-i18n="structure.rootPages">Root pages</span>
                       <span class="range-value min-w-[2ch] text-right text-xs font-bold text-sky-600" data-for="pages">3</span>
                     </div>
                     <input id="pages" type="range" min="1" max="25" value="3" class="range-slider w-full">
                   </label>
                   <label class="grid gap-1">
                     <div class="flex items-center justify-between">
-                      <span class="text-xs font-medium text-slate-500">Profundidad</span>
+                      <span class="text-xs font-medium text-slate-500" data-i18n="structure.depth">Depth</span>
                       <span class="range-value min-w-[2ch] text-right text-xs font-bold text-sky-600" data-for="depth">2</span>
                     </div>
                     <input id="depth" type="range" min="1" max="4" value="2" class="range-slider w-full">
                   </label>
                   <label class="grid gap-1">
                     <div class="flex items-center justify-between">
-                      <span class="text-xs font-medium text-slate-500">Hijos por pagina</span>
+                      <span class="text-xs font-medium text-slate-500" data-i18n="structure.childrenPerPage">Children per page</span>
                       <span class="range-value min-w-[2ch] text-right text-xs font-bold text-sky-600" data-for="children">2</span>
                     </div>
                     <input id="children" type="range" min="0" max="8" value="2" class="range-slider w-full">
                   </label>
                   <label class="grid gap-1">
                     <div class="flex items-center justify-between">
-                      <span class="text-xs font-medium text-slate-500">Bloques por pagina</span>
+                      <span class="text-xs font-medium text-slate-500" data-i18n="structure.blocksPerPage">Blocks per page</span>
                       <span class="range-value min-w-[2ch] text-right text-xs font-bold text-sky-600" data-for="blocks">2</span>
                     </div>
                     <input id="blocks" type="range" min="1" max="8" value="2" class="range-slider w-full">
                   </label>
                   <label class="grid gap-1">
                     <div class="flex items-center justify-between">
-                      <span class="text-xs font-medium text-slate-500">iDevices por bloque</span>
+                      <span class="text-xs font-medium text-slate-500" data-i18n="structure.idevicesPerBlock">iDevices per block</span>
                       <span class="range-value min-w-[2ch] text-right text-xs font-bold text-sky-600" data-for="components">1</span>
                     </div>
                     <input id="components" type="range" min="1" max="5" value="1" class="range-slider w-full">
                   </label>
                   <div class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                    <span class="text-xs font-medium text-slate-500">Iconos</span>
+                    <span class="text-xs font-medium text-slate-500" data-i18n="structure.icons">Icons</span>
                     <label class="relative inline-flex cursor-pointer items-center">
                       <input id="icons" type="checkbox" checked class="peer sr-only">
                       <div class="h-5 w-9 rounded-full bg-slate-300 after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-all peer-checked:bg-sky-600 peer-checked:after:translate-x-full peer-focus:ring-2 peer-focus:ring-sky-100"></div>
@@ -218,72 +238,72 @@
 
               <!-- Content types -->
               <div>
-                <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Tipos de contenido</h3>
+                <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="content.heading">Content types</h3>
                 <div id="contentTypes" class="flex flex-wrap gap-1.5">
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="text" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">Texto</span>
+                    <span class="text-xs font-medium" data-i18n="content.text">Text</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="quote" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">Cita</span>
+                    <span class="text-xs font-medium" data-i18n="content.quote">Quote</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="list" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">Lista</span>
+                    <span class="text-xs font-medium" data-i18n="content.list">List</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="table" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">Tabla</span>
+                    <span class="text-xs font-medium" data-i18n="content.table">Table</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="image" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">Imagen</span>
+                    <span class="text-xs font-medium" data-i18n="content.image">Image</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="mermaid" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">Mermaid</span>
+                    <span class="text-xs font-medium" data-i18n="content.mermaid">Mermaid</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="latex" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">LaTeX</span>
+                    <span class="text-xs font-medium" data-i18n="content.latex">LaTeX</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="callout" checked class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">Aviso</span>
+                    <span class="text-xs font-medium" data-i18n="content.callout">Callout</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="trueorfalse" class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">V/F</span>
+                    <span class="text-xs font-medium" data-i18n="content.trueorfalse">T/F</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="multichoice" class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">Opción múltiple</span>
+                    <span class="text-xs font-medium" data-i18n="content.multichoice">Multiple choice</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="cloze" class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">Rellenar huecos</span>
+                    <span class="text-xs font-medium" data-i18n="content.cloze">Fill in the blanks</span>
                   </label>
                   <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 transition hover:border-sky-200 hover:bg-sky-50 has-[:checked]:border-sky-300 has-[:checked]:bg-sky-50 has-[:checked]:text-sky-700">
                     <input type="checkbox" value="flipcards" class="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <span class="text-xs font-medium">Tarjetas</span>
+                    <span class="text-xs font-medium" data-i18n="content.flipcards">Flashcards</span>
                   </label>
                 </div>
               </div>
 
               <!-- Text -->
               <label class="grid gap-1">
-                <span class="text-xs font-medium text-slate-500">Texto base</span>
+                <span class="text-xs font-medium text-slate-500" data-i18n="text.base">Base text</span>
                 <textarea id="lorem" rows="2" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-100">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</textarea>
               </label>
 
               <!-- Image gallery -->
               <div>
                 <div class="mb-2 flex items-center justify-between">
-                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Imagenes</h3>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="images.heading">Images</h3>
                   <button id="addImageBtn" type="button" class="inline-flex items-center gap-1 rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-sky-500">
                     <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                    Agregar
+                    <span data-i18n="images.add">Add</span>
                   </button>
                 </div>
                 <div id="imageGallery" class="grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
@@ -294,7 +314,7 @@
             <div class="mt-5 border-t border-slate-200 pt-4">
               <button id="generateBtn" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-sky-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-sky-600/20 transition hover:bg-sky-500 hover:-translate-y-0.5" type="button">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                Generar .elpx
+                <span data-i18n="generate.button">Generate .elpx</span>
               </button>
             </div>
           </div>
@@ -307,17 +327,17 @@
     <div class="mt-4 flex items-center justify-between">
       <button id="wizardPrev" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-        Anterior
+        <span data-i18n="wizard.prev">Previous</span>
       </button>
-      <span id="wizardLabel" class="text-[11px] font-medium text-slate-400">Paso 1 de 2</span>
+      <span id="wizardLabel" class="text-[11px] font-medium text-slate-400">Step 1 of 2</span>
       <button id="wizardNext" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-sky-500">
-        Siguiente
+        <span data-i18n="wizard.next">Next</span>
         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
       </button>
     </div>
 
-    <footer class="mt-4 pb-2 text-center text-[10px] text-slate-400">
-      Made with ❤️ by Área de Tecnología Educativa
+    <footer class="mt-4 pb-2 text-center text-[10px] text-slate-400" data-i18n="footer.credit">
+      Made with love by Area de Tecnologia Educativa
     </footer>
   </main>
 

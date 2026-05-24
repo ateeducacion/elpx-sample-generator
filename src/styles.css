@@ -106,21 +106,34 @@ body {
   box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
 }
 
-/* GitHub ribbon (top-right) — matches the elpx-validator UI. */
-.github-ribbon {
+/* GitHub corner (top-right, animated octocat). */
+.github-corner {
   position: fixed;
   top: 0;
   right: 0;
   z-index: 1000;
   border: 0;
   pointer-events: auto;
+  color: #fff;
 }
-.github-ribbon img {
+.github-corner svg {
+  fill: #0284c7;
+  color: #fff;
+  border: 0;
   display: block;
 }
-@media (max-width: 768px) {
-  .github-ribbon img {
-    width: 110px;
-    height: auto;
-  }
+.github-octo-arm {
+  transform-origin: 130px 106px;
+}
+@keyframes octocat-wave {
+  0%, 100% { transform: rotate(0); }
+  20%, 60% { transform: rotate(-25deg); }
+  40%, 80% { transform: rotate(10deg); }
+}
+.github-corner:hover .github-octo-arm {
+  animation: octocat-wave 560ms ease-in-out;
+}
+@media (max-width: 500px) {
+  .github-corner:hover .github-octo-arm { animation: none; }
+  .github-corner .github-octo-arm { animation: octocat-wave 560ms ease-in-out; }
 }
