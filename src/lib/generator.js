@@ -617,8 +617,17 @@ function buildPageTree(config, random, availableThemes = DEFAULT_UPSTREAM_THEME_
 
       const componentCount = config.randomMode ? intBetween(random, 1, Math.max(1, config.components + 1)) : config.components;
       for (let c = 0; c < componentCount; c += 1) {
+        // First component of each block matches the block's declared type
+        // so a block called "Mermaid 1" actually contains a Mermaid
+        // diagram, "LaTeX 1" a LaTeX expression, etc. The remaining
+        // components stay random for variety. The legacy "force image
+        // on first-of-first" override still wins when explicit, to keep
+        // a hero image at the top of the first page.
         const forceImage = c === 0 && i === 0 && contentTypes.includes('image') && project.assets.length > 0;
-        const componentType = forceImage ? 'image' : (pick(random, contentTypes) || 'text');
+        let componentType;
+        if (forceImage) componentType = 'image';
+        else if (c === 0) componentType = blockType;
+        else componentType = pick(random, contentTypes) || 'text';
         const idevice = buildRealIdevice(componentType, config, random, project, page, block, c);
         block.components.push(idevice);
       }
@@ -662,6 +671,43 @@ function buildPageTree(config, random, availableThemes = DEFAULT_UPSTREAM_THEME_
   return project;
 }
 
+/**
+ * Compose the <script> tags the generated static pages need so the
+ * content the wizard emits actually renders in a browser:
+ *
+ *   - Mermaid.js (CDN, ESM) — required to render <pre class="mermaid">
+ *     diagrams. Initialised with `startOnLoad: true` so the runtime
+ *     picks up every block by itself.
+ *   - MathJax v3 (CDN) — required to render `\(...\)` / `$$...$$`
+ *     LaTeX expressions. Honours the project's `pp_addMathJax` flag
+ *     which is set whenever the user checks `latex` in the wizard.
+ *
+ * Both scripts are pulled from the same CDNs eXeLearning itself uses
+ * by default. Importing the .elpx into eXeLearning v4 swaps them for
+ * eXe's own integration based on `pp_addMathJax`.
+ */
+function buildExtraHeadScripts(project) {
+  const contentTypes = project.contentTypes || [];
+  const usesMermaid = contentTypes.includes('mermaid');
+  const usesMathJax = !!project.meta.mathjax;
+  const parts = [];
+  if (usesMermaid) {
+    parts.push(
+      '<script type="module">',
+      'import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";',
+      'mermaid.initialize({ startOnLoad: true });',
+      '</script>'
+    );
+  }
+  if (usesMathJax) {
+    parts.push(
+      '<script>window.MathJax = { tex: { inlineMath: [["\\\\(", "\\\\)"], ["$", "$"]], displayMath: [["\\\\[", "\\\\]"], ["$$", "$$"]] } };</script>',
+      '<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" id="MathJax-script" async></script>'
+    );
+  }
+  return parts.join('\n  ');
+}
+
 function buildIndexHtml(project) {
   const pageLinks = buildNavTreeHtml(project.pages);
   const searchBlock = project.meta.searchBox
@@ -687,6 +733,7 @@ function buildIndexHtml(project) {
       </script>`
     : '';
 
+  const headScripts = buildExtraHeadScripts(project);
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(project.meta.language)}">
 <head>
@@ -696,6 +743,7 @@ function buildIndexHtml(project) {
   <title>${escapeHtml(project.meta.title)}</title>
   <link rel="stylesheet" href="./content/css/base.css">
   <link rel="stylesheet" href="./theme/style.css">
+  ${headScripts}
 </head>
 <body>
   <main class="exe-home">
@@ -741,6 +789,7 @@ function buildPageHtml(project, page, pageNumber, totalPages) {
     })
     .join('\n');
 
+  const headScripts = buildExtraHeadScripts(project);
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(project.meta.language)}">
 <head>
@@ -749,6 +798,7 @@ function buildPageHtml(project, page, pageNumber, totalPages) {
   <title>${escapeHtml(page.title)}</title>
   <link rel="stylesheet" href="../content/css/base.css">
   <link rel="stylesheet" href="../theme/style.css">
+  ${headScripts}
 </head>
 <body>
   <main class="page">
