@@ -80,6 +80,7 @@ const dictionaries = {
     'images.error': 'Error',
 
     'generate.button': 'Generate .elpx',
+    'generate.progress': 'Generating {pct}%',
 
     'wizard.prev': 'Previous',
     'wizard.next': 'Next',
@@ -170,6 +171,7 @@ const dictionaries = {
     'images.error': 'Error',
 
     'generate.button': 'Generar .elpx',
+    'generate.progress': 'Generando {pct}%',
 
     'wizard.prev': 'Anterior',
     'wizard.next': 'Siguiente',

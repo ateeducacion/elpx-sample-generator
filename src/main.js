@@ -104,13 +104,54 @@ addImageBtn.addEventListener('click', () => {
   renderImageGallery();
 });
 
+// Stage weights for the button progress bar — they must sum to 100.
+const STAGE_WEIGHTS = { structure: 5, assets: 25, content: 60, zip: 10 };
+const STAGE_OFFSETS = (() => {
+  const order = ['structure', 'assets', 'content', 'zip'];
+  let acc = 0;
+  const offsets = {};
+  for (const k of order) {
+    offsets[k] = acc;
+    acc += STAGE_WEIGHTS[k];
+  }
+  return offsets;
+})();
+
 generateBtn.addEventListener('click', async event => {
   event.preventDefault();
   const config = readFormConfig();
   const catalog = await catalogReady;
-  const result = await buildProjectPackage(config, catalog.themes);
-  downloadFile(result.filename, result.zipBytes);
-  flashStatus(t('status.generated.title'), t('status.generated.description', { filename: result.filename }));
+  const labelSpan = generateBtn.querySelector('[data-i18n="generate.button"]');
+  const originalLabel = labelSpan ? labelSpan.textContent : '';
+  // Drop the data-i18n binding while the button shows live progress, so
+  // an unrelated language switch in the middle of a long run doesn't
+  // overwrite the percentage.
+  if (labelSpan) labelSpan.removeAttribute('data-i18n');
+  generateBtn.disabled = true;
+  generateBtn.classList.add('opacity-75', 'cursor-wait');
+  const setProgress = (pct) => {
+    if (labelSpan) labelSpan.textContent = t('generate.progress', { pct });
+  };
+  setProgress(0);
+  try {
+    const onProgress = (stage, done, total) => {
+      const weight = STAGE_WEIGHTS[stage] ?? 0;
+      const offset = STAGE_OFFSETS[stage] ?? 0;
+      const ratio = total > 0 ? done / total : 1;
+      setProgress(Math.min(99, Math.floor(offset + ratio * weight)));
+    };
+    const result = await buildProjectPackage(config, catalog.themes, onProgress);
+    setProgress(100);
+    downloadFile(result.filename, result.zipBytes);
+    flashStatus(t('status.generated.title'), t('status.generated.description', { filename: result.filename }));
+  } finally {
+    generateBtn.disabled = false;
+    generateBtn.classList.remove('opacity-75', 'cursor-wait');
+    if (labelSpan) {
+      labelSpan.setAttribute('data-i18n', 'generate.button');
+      labelSpan.textContent = t('generate.button') || originalLabel;
+    }
+  }
 });
 
 function applyConfigToForm(config) {

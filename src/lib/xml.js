@@ -19,57 +19,81 @@ function makeHtmlView(html, jsonProperties) {
   ].join('\n');
 }
 
-export function buildContentXml(config, project) {
+export async function buildContentXml(config, project, onPageProgress) {
   const meta = project.meta;
-  const lines = [];
-  lines.push('<?xml version="1.0" encoding="UTF-8"?>');
-  lines.push('<!DOCTYPE ode SYSTEM "content.dtd">');
-  lines.push('<ode xmlns="http://www.intef.es/xsd/ode" version="2.0">');
-  lines.push('  <userPreferences>');
-  lines.push(keyValue('userPreference', 'theme', meta.theme, 2));
-  lines.push('  </userPreferences>');
+  // Stream page XML straight into Uint8Array chunks: with very large
+  // projects (e.g. depth=4, children=8, blocks=8, components=5) the
+  // joined XML string exceeds V8's per-string length cap and throws
+  // `RangeError: Invalid string length`. A Uint8Array has no such cap.
+  const encoder = new TextEncoder();
+  const chunks = [];
+  let totalLen = 0;
+  const pushStr = (s) => {
+    const u8 = encoder.encode(s);
+    chunks.push(u8);
+    totalLen += u8.length;
+  };
 
+  const header = [];
+  header.push('<?xml version="1.0" encoding="UTF-8"?>');
+  header.push('<!DOCTYPE ode SYSTEM "content.dtd">');
+  header.push('<ode xmlns="http://www.intef.es/xsd/ode" version="2.0">');
+  header.push('  <userPreferences>');
+  header.push(keyValue('userPreference', 'theme', meta.theme, 2));
+  header.push('  </userPreferences>');
   // odeResources — v4 emits exactly three entries, in this order, via
   // generateOdeResourcesXml() (OdeXmlGenerator.ts:97). The legacy keys
   // odeVersionName, isDownload, and the misspelling eXeVersion are accepted
   // by the importer for backward compatibility but are no longer produced.
-  lines.push('  <odeResources>');
-  lines.push(keyValue('odeResource', 'odeId', project.odeId, 2));
-  lines.push(keyValue('odeResource', 'odeVersionId', project.odeVersionId, 2));
-  lines.push(keyValue('odeResource', 'exe_version', '3.0', 2));
-  lines.push('  </odeResources>');
-
+  header.push('  <odeResources>');
+  header.push(keyValue('odeResource', 'odeId', project.odeId, 2));
+  header.push(keyValue('odeResource', 'odeVersionId', project.odeVersionId, 2));
+  header.push(keyValue('odeResource', 'exe_version', '3.0', 2));
+  header.push('  </odeResources>');
   // odeProperties — keys come from metadata-properties.ts. License lives
   // under pp_license (not the bare "license" used by v3 fixtures).
-  lines.push('  <odeProperties>');
-  lines.push(keyValue('odeProperty', 'pp_title', meta.title, 2));
-  lines.push(keyValue('odeProperty', 'pp_subtitle', meta.subtitle || '', 2));
-  lines.push(keyValue('odeProperty', 'pp_lang', meta.language, 2));
-  lines.push(keyValue('odeProperty', 'pp_author', meta.author, 2));
-  lines.push(keyValue('odeProperty', 'pp_license', meta.license || 'creative commons: attribution - share alike 4.0', 2));
-  lines.push(keyValue('odeProperty', 'pp_description', meta.description || '', 2));
-  lines.push(keyValue('odeProperty', 'exportSource', String(meta.exportSource), 2));
-  lines.push(keyValue('odeProperty', 'pp_addExeLink', String(meta.exeLink), 2));
-  lines.push(keyValue('odeProperty', 'pp_addPagination', String(meta.pagination), 2));
-  lines.push(keyValue('odeProperty', 'pp_addSearchBox', String(meta.searchBox), 2));
-  lines.push(keyValue('odeProperty', 'pp_addAccessibilityToolbar', String(meta.accessibility), 2));
-  lines.push(keyValue('odeProperty', 'pp_addMathJax', String(meta.mathjax), 2));
+  header.push('  <odeProperties>');
+  header.push(keyValue('odeProperty', 'pp_title', meta.title, 2));
+  header.push(keyValue('odeProperty', 'pp_subtitle', meta.subtitle || '', 2));
+  header.push(keyValue('odeProperty', 'pp_lang', meta.language, 2));
+  header.push(keyValue('odeProperty', 'pp_author', meta.author, 2));
+  header.push(keyValue('odeProperty', 'pp_license', meta.license || 'creative commons: attribution - share alike 4.0', 2));
+  header.push(keyValue('odeProperty', 'pp_description', meta.description || '', 2));
+  header.push(keyValue('odeProperty', 'exportSource', String(meta.exportSource), 2));
+  header.push(keyValue('odeProperty', 'pp_addExeLink', String(meta.exeLink), 2));
+  header.push(keyValue('odeProperty', 'pp_addPagination', String(meta.pagination), 2));
+  header.push(keyValue('odeProperty', 'pp_addSearchBox', String(meta.searchBox), 2));
+  header.push(keyValue('odeProperty', 'pp_addAccessibilityToolbar', String(meta.accessibility), 2));
+  header.push(keyValue('odeProperty', 'pp_addMathJax', String(meta.mathjax), 2));
   // pp_theme must mirror <userPreferences>.theme — eXeLearning reads
   // both on import and uses pp_theme as the runtime hint. If they
   // disagree, eXe loads a theme whose files we didn't ship.
-  lines.push(keyValue('odeProperty', 'pp_theme', meta.theme, 2));
-  lines.push(keyValue('odeProperty', 'pp_globalFont', 'default', 2));
-  lines.push(keyValue('odeProperty', 'pp_extraHeadContent', meta.extraHeadContent, 2));
-  lines.push(keyValue('odeProperty', 'footer', meta.footerHtml || '', 2));
-  lines.push('  </odeProperties>');
+  header.push(keyValue('odeProperty', 'pp_theme', meta.theme, 2));
+  header.push(keyValue('odeProperty', 'pp_globalFont', 'default', 2));
+  header.push(keyValue('odeProperty', 'pp_extraHeadContent', meta.extraHeadContent, 2));
+  header.push(keyValue('odeProperty', 'footer', meta.footerHtml || '', 2));
+  header.push('  </odeProperties>');
+  header.push('  <odeNavStructures>');
+  pushStr(`${header.join('\n')}\n`);
 
-  lines.push('  <odeNavStructures>');
-  for (const page of project.pages) {
-    lines.push(generatePageXml(page, 2));
+  const total = project.pages.length;
+  for (let i = 0; i < total; i++) {
+    pushStr(`${generatePageXml(project.pages[i], 2)}\n`);
+    if (onPageProgress && (i % 32 === 0 || i === total - 1)) {
+      // Yield to the event loop so the UI (button progress) can repaint.
+      await onPageProgress(i + 1, total);
+    }
   }
-  lines.push('  </odeNavStructures>');
-  lines.push('</ode>');
-  return lines.join('\n');
+
+  pushStr('  </odeNavStructures>\n</ode>\n');
+
+  const out = new Uint8Array(totalLen);
+  let off = 0;
+  for (const c of chunks) {
+    out.set(c, off);
+    off += c.length;
+  }
+  return out;
 }
 
 function generatePageXml(page, depth = 0) {

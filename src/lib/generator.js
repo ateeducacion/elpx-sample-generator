@@ -1124,29 +1124,47 @@ async function buildStaticFiles(project, rootSlug) {
   return files;
 }
 
-export async function buildProjectPackage(config, availableThemes = DEFAULT_UPSTREAM_THEME_NAMES) {
+export async function buildProjectPackage(config, availableThemes = DEFAULT_UPSTREAM_THEME_NAMES, onProgress) {
+  const report = typeof onProgress === 'function' ? onProgress : () => {};
+  // Stage weights add up to 100; see main.js for the matching button UI.
+  const yieldToUi = () => new Promise((r) => setTimeout(r, 0));
+
   const random = createRandom(config.seed);
   const normalized = {
     ...config,
     theme: config.theme === 'random' ? pick(random, availableThemes) || DEFAULT_THEME : normalizeName(config.theme, DEFAULT_THEME),
   };
+  await report('structure', 0, 1);
   const project = buildPageTree(normalized, random, availableThemes);
   const rootSlug = slugify(project.meta.title);
+  await report('structure', 1, 1);
 
   // Resolve assets after the content structure has been created.
   const imageUrls = normalizeLines(normalized.imageUrls.join('\n'));
+  const totalAssets = project.assets.length;
   let assetIndex = 0;
+  await report('assets', 0, totalAssets);
   for (const asset of project.assets) {
     const candidateUrl = imageUrls[assetIndex % imageUrls.length] || '';
     assetIndex += 1;
     const bytes = await downloadAsset(candidateUrl, project.meta.title, assetIndex);
     asset.bytes = bytes;
+    if (assetIndex === totalAssets || assetIndex % 4 === 0) {
+      await report('assets', assetIndex, totalAssets);
+    }
   }
 
   const files = await buildStaticFiles(project, rootSlug);
-  files.push({ name: 'content.xml', data: buildContentXml(normalized, project) });
+  const contentBytes = await buildContentXml(normalized, project, async (done, total) => {
+    await report('content', done, total);
+    await yieldToUi();
+  });
+  files.push({ name: 'content.xml', data: contentBytes });
+  await report('zip', 0, 1);
+  await yieldToUi();
   const zipEntries = files.map(file => ({ name: file.name, data: file.data }));
   const zipBytes = createZip(zipEntries);
+  await report('zip', 1, 1);
   const filename = `${rootSlug}.elpx`;
   return { filename, zipBytes, project };
 }
