@@ -1,6 +1,12 @@
 import { createRandom, intBetween, pick, shuffle } from './random.js';
 import { buildContentDtd, buildContentXml, buildThemeConfigXml } from './xml.js';
 import { createZip } from './zip.js';
+import {
+  buildFlipcardsIdevice,
+  buildFormIdevice,
+  buildTextIdevice,
+  buildTrueOrFalseIdevice,
+} from './idevices/index.js';
 
 const BLOCK_ICON_MAP = {
   text: 'page',
@@ -11,6 +17,10 @@ const BLOCK_ICON_MAP = {
   mermaid: 'interactive',
   latex: 'math',
   callout: 'info',
+  trueorfalse: 'ask',
+  multichoice: 'ask',
+  cloze: 'reflection',
+  flipcards: 'interactive',
 };
 
 const BLOCK_NAMES = {
@@ -22,6 +32,10 @@ const BLOCK_NAMES = {
   mermaid: 'Mermaid',
   latex: 'LaTeX',
   callout: 'Aviso',
+  trueorfalse: 'Verdadero/Falso',
+  multichoice: 'Opción múltiple',
+  cloze: 'Rellenar huecos',
+  flipcards: 'Tarjetas',
 };
 
 const DEFAULT_THEME = 'default';
@@ -35,10 +49,15 @@ const UPSTREAM_THEME_ALIASES = {
   universal: 'universal',
   zen: 'zen',
 };
-const EXELEARNING_ASSET_ROOT = './assets/exelearning/public';
-const EXELEARNING_THEME_ROOT = `${EXELEARNING_ASSET_ROOT}/files/perm/themes/base`;
-const EXELEARNING_IDEVICE_ROOT = `${EXELEARNING_ASSET_ROOT}/files/perm/idevices/base/text`;
-const EXELEARNING_DTD_PATH = `${EXELEARNING_ASSET_ROOT}/app/schemas/ode/content.dtd`;
+// Asset paths produced by scripts/sync-exelearning.mjs. The script
+// downloads the official exelearning-static-vX.Y.Z.zip release and
+// unpacks the inner bundles into `assets/exelearning/` in the same
+// directory layout an authored .elpx ships: idevices/<type>/...,
+// libs/..., themes/<name>/..., content/css/..., html/..., content.dtd.
+const EXELEARNING_ASSET_ROOT = './assets/exelearning';
+const EXELEARNING_THEME_ROOT = `${EXELEARNING_ASSET_ROOT}/themes`;
+const EXELEARNING_IDEVICE_ROOT = `${EXELEARNING_ASSET_ROOT}/idevices`;
+const EXELEARNING_DTD_PATH = `${EXELEARNING_ASSET_ROOT}/content.dtd`;
 const PLACEHOLDER_JPEG_BASE64 =
   '/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxISEhUREhIVFRUVFRUVFRUVFRUVFRUWFhUVFRUYHSggGBolHRUVITEhJSkrLi4uFx8zODMtNygtLisBCgoKDg0OGxAQGi0lHyU3LS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLf/AABEIAAEAAQMBIgACEQEDEQH/xAAUAAEAAAAAAAAAAAAAAAAAAAAB/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEAMQAAAByA//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/AKP/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/AKP/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/AKP/2Q==';
 const LOGO_PNG_BASE64 =
@@ -367,6 +386,143 @@ function buildComponentHtml(type, config, random, project, page, block, index) {
   }
 }
 
+/**
+ * Build a real eXeLearning iDevice for `componentType`, returning a
+ * block-ready record. Routes text-like variants through the vendored
+ * text writer (so jsonProperties carries the real eXe form fields),
+ * and the new question/flipcard variants through their respective
+ * vendored writers. The returned object matches what xml.js's
+ * generatePageXml() expects: `{ id, type, order, htmlView, jsonProperties }`,
+ * with `type` carrying the real eXe typeName.
+ */
+function buildRealIdevice(componentType, config, random, project, page, block, index) {
+  const baseText = config.lorem;
+  const order = index + 1;
+  const ctx = { pageId: page.id, blockId: block.id, order };
+
+  switch (componentType) {
+    case 'trueorfalse': {
+      const idev = buildTrueOrFalseIdevice({
+        ...ctx,
+        instructions: `<p>${escapeHtml(firstSentence(baseText) || 'True / false sample')}</p>`,
+        questions: makeTrueOrFalseQuestions(random),
+      });
+      return shapeForXml(idev, order);
+    }
+    case 'multichoice': {
+      const idev = buildFormIdevice({
+        ...ctx,
+        instructions: `<p>${escapeHtml(firstSentence(baseText) || 'Pick the correct option(s).')}</p>`,
+        questions: makeSelectionQuestions(random),
+      });
+      return shapeForXml(idev, order);
+    }
+    case 'cloze': {
+      const idev = buildFormIdevice({
+        ...ctx,
+        instructions: `<p>${escapeHtml(firstSentence(baseText) || 'Fill in the blanks.')}</p>`,
+        questions: makeFillQuestions(random),
+      });
+      return shapeForXml(idev, order);
+    }
+    case 'flipcards': {
+      const idev = buildFlipcardsIdevice({
+        ...ctx,
+        cards: makeFlipcards(random),
+      });
+      return shapeForXml(idev, order);
+    }
+    default: {
+      // text / quote / list / table / image / mermaid / latex / callout
+      // → real eXe `text` iDevice with the rendered HTML as content.
+      const fragment = buildComponentHtml(componentType, config, random, project, page, block, index);
+      const idev = buildTextIdevice({
+        ...ctx,
+        title: makeBlockName(componentType, index - 1),
+        html: fragment.html,
+      });
+      return shapeForXml(idev, order);
+    }
+  }
+}
+
+/** Adapt a vendored iDevice record into the shape xml.js wants. */
+function shapeForXml(idev, order) {
+  return {
+    id: idev.id,
+    type: idev.typeName,
+    order,
+    htmlView: idev.htmlView,
+    jsonProperties: idev.jsonProperties,
+  };
+}
+
+function makeTrueOrFalseQuestions(random) {
+  const QS = [
+    { q: 'Water boils at 100°C at sea level.', solution: 1 },
+    { q: 'The Sun is a planet.', solution: 0 },
+    { q: 'HTML stands for HyperText Markup Language.', solution: 1 },
+    { q: 'Python is a compiled language.', solution: 0 },
+    { q: 'The Pacific is the largest ocean.', solution: 1 },
+  ];
+  const count = intBetween(random, 2, Math.min(4, QS.length));
+  return shuffle(random, QS).slice(0, count).map(({ q, solution }) => ({
+    question: `<p>${q}</p>`,
+    feedback: '',
+    suggestion: '',
+    solution,
+  }));
+}
+
+function makeSelectionQuestions(random) {
+  const options = [
+    ['Red', true],
+    ['Green', false],
+    ['Blue', false],
+    ['Yellow', false],
+  ];
+  const multi = random() > 0.6;
+  return [
+    {
+      activityType: 'selection',
+      selectionType: multi ? 'multiple' : 'single',
+      baseText: `<p>Which of the following are warm colours?</p>`,
+      answers: shuffle(random, options).map(([text, _correct]) => [_correct, text]),
+    },
+  ];
+}
+
+function makeFillQuestions(random) {
+  const samples = [
+    'The capital of <u>France</u> is famous for the Eiffel Tower.',
+    'Water boils at <u>100</u> degrees Celsius.',
+    '<u>JavaScript</u> is a scripting language for the web.',
+  ];
+  const baseText = pick(random, samples) ?? samples[0];
+  const answers = [];
+  baseText.replace(/<u>([^<]+)<\/u>/g, (_m, word) => {
+    answers.push(word.trim());
+    return _m;
+  });
+  return [{ activityType: 'fill', baseText, answers }];
+}
+
+function makeFlipcards(random) {
+  const PAIRS = [
+    ['Bonjour', 'Hello'],
+    ['Hola', 'Hello'],
+    ['Gracias', 'Thanks'],
+    ['Merci', 'Thanks'],
+    ['Casa', 'House'],
+    ['Maison', 'House'],
+  ];
+  const count = intBetween(random, 3, Math.min(5, PAIRS.length));
+  return shuffle(random, PAIRS).slice(0, count).map(([a, b]) => ({
+    front: { text: a },
+    back: { text: b },
+  }));
+}
+
 function makeBlockName(type, index) {
   const base = BLOCK_NAMES[type] || 'Bloque';
   return `${base} ${index + 1}`;
@@ -463,15 +619,8 @@ function buildPageTree(config, random, availableThemes = DEFAULT_UPSTREAM_THEME_
       for (let c = 0; c < componentCount; c += 1) {
         const forceImage = c === 0 && i === 0 && contentTypes.includes('image') && project.assets.length > 0;
         const componentType = forceImage ? 'image' : (pick(random, contentTypes) || 'text');
-        const componentId = id('idevice');
-      const component = buildComponentHtml(componentType, config, random, project, page, block, c);
-      block.components.push({
-        id: componentId,
-        type: 'text',
-        order: c + 1,
-        htmlView: component.html,
-        jsonProperties: { ...component.props, ideviceId: componentId },
-      });
+        const idevice = buildRealIdevice(componentType, config, random, project, page, block, c);
+        block.components.push(idevice);
       }
 
       page.blocks.push(block);
@@ -704,6 +853,8 @@ function buildThemeFiles(theme) {
 async function buildThemeFilesFromAssets(theme) {
   const normalizedTheme = normalizeName(theme, DEFAULT_THEME);
   const themeName = UPSTREAM_THEME_ALIASES[normalizedTheme] || 'base';
+  // Layout produced by the new sync script:
+  // assets/exelearning/themes/<name>/{config.xml,style.css,style.js,screenshot.png,icons/,img/,fonts/}
   const themeRoot = `${EXELEARNING_THEME_ROOT}/${themeName}`;
   const themeFiles = [
     ['theme/config.xml', buildThemeConfigXml(themeName)],
@@ -728,31 +879,16 @@ async function buildThemeFilesFromAssets(theme) {
 }
 
 async function buildTextIdeviceFiles() {
-  // v4 layout for `idevices/<type>/` inside an .elpx is FLAT: only the
-  // export-side files live there (text.html, text.css, text.js, plus the
-  // exequextsq.svg quote-mark asset). The legacy edition/* and export/*
-  // sub-trees were source-tree artefacts; the exporter copies the export
-  // outputs flat. See doc/elpx-format/examples/full-package-tree.md and
-  // public/files/perm/idevices/base/text/ in the upstream repository.
+  // The sync script (scripts/sync-exelearning.mjs) unpacks the upstream
+  // exelearning-static-vX.Y.Z.zip into assets/exelearning/idevices/<type>/...
+  // FLAT — no edition/ or export/ sub-trees. Match that layout here.
   const files = [
-    {
-      zipName: 'idevices/text/text.html',
-      upstream: 'export/text.html',
-      fallback: buildIdeviceHtml(),
-    },
-    {
-      zipName: 'idevices/text/text.css',
-      upstream: 'export/text.css',
-      fallback: buildIdeviceCss(),
-    },
-    {
-      zipName: 'idevices/text/text.js',
-      upstream: 'export/text.js',
-      fallback: buildIdeviceJs(),
-    },
+    { zipName: 'idevices/text/text.html', upstream: 'text/text.html', fallback: buildIdeviceHtml() },
+    { zipName: 'idevices/text/text.css', upstream: 'text/text.css', fallback: buildIdeviceCss() },
+    { zipName: 'idevices/text/text.js', upstream: 'text/text.js', fallback: buildIdeviceJs() },
     {
       zipName: 'idevices/text/exequextsq.svg',
-      upstream: 'export/exequextsq.svg',
+      upstream: 'text/exequextsq.svg',
       fallback: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"></svg>',
     },
   ];
@@ -830,6 +966,78 @@ async function buildProjectScreenshot(project) {
   return decodeBase64ToBytes(LOGO_PNG_BASE64);
 }
 
+/** All distinct iDevice typeNames the project emits. */
+function collectUsedIdeviceTypes(project) {
+  const out = new Set();
+  for (const page of project.pages) {
+    for (const block of page.blocks) {
+      for (const component of block.components) out.add(component.type);
+    }
+  }
+  return Array.from(out);
+}
+
+/**
+ * Pull every file under `assets/exelearning/idevices/<typeName>/` and
+ * stage it at `idevices/<typeName>/...` in the .elpx. The runtime files
+ * come from the upstream static release via scripts/sync-exelearning.mjs.
+ * Returns an empty array (with a console warning) when the runtime
+ * isn't synced — the generated .elpx will still open in eXeLearning but
+ * the iDevice may render unstyled.
+ */
+async function buildIdeviceRuntimeFor(typeName) {
+  // Browser-only: list and fetch is via the synced catalog.json so we
+  // know exactly which files belong to each typeName.
+  if (typeof window === 'undefined') return [];
+  if (!__catalogCache) {
+    try {
+      const r = await fetch('./assets/exelearning/catalog.json');
+      __catalogCache = r.ok ? await r.json() : null;
+    } catch {
+      __catalogCache = null;
+    }
+  }
+  if (!__catalogCache) {
+    console.warn(`[elpx-sample-generator] no synced runtime catalog; skipping idevices/${typeName}/*`);
+    return [];
+  }
+  // catalog.json holds file counts, not paths. Use a fallback list of the
+  // canonical files each typeName ships (matches the unpacked layout from
+  // bundles/idevices.zip).
+  const files = IDEVICE_CANONICAL_FILES[typeName];
+  if (!files) {
+    console.warn(`[elpx-sample-generator] no canonical file list for idevices/${typeName}/; skipping`);
+    return [];
+  }
+  const out = [];
+  for (const rel of files) {
+    const url = `${EXELEARNING_IDEVICE_ROOT}/${typeName}/${rel}`;
+    try {
+      const r = await fetch(url);
+      if (!r.ok) continue;
+      const buf = new Uint8Array(await r.arrayBuffer());
+      out.push({ name: `idevices/${typeName}/${rel}`, data: buf });
+    } catch {
+      /* ignore — the runtime file just won't ship; iDevice still opens */
+    }
+  }
+  return out;
+}
+
+let __catalogCache = null;
+
+/**
+ * Canonical files per iDevice typeName (the most-common .css/.js/.html
+ * trio each runtime needs). Kept as a small allowlist so we don't make
+ * dozens of failed fetches per generation. Add entries here when the
+ * generator starts emitting new typeNames.
+ */
+const IDEVICE_CANONICAL_FILES = {
+  trueorfalse: ['trueorfalse.css', 'trueorfalse.js', 'trueorfalse.html'],
+  form: ['form.css', 'form.js', 'form.html'],
+  flipcards: ['flipcards.css', 'flipcards.js', 'flipcards.html'],
+};
+
 async function buildStaticFiles(project, rootSlug) {
   const files = [];
   const totalPages = project.pages.length;
@@ -845,7 +1053,15 @@ async function buildStaticFiles(project, rootSlug) {
   files.push({ name: 'libs/common.js', data: buildCommonJs() });
   files.push({ name: 'libs/common_i18n.js', data: buildCommonI18nJs(project) });
   files.push({ name: 'libs/exe_export.js', data: buildExeExportJs() });
+  // Always ship the text iDevice runtime (fallback covers any block
+  // whose typeName isn't picked up from the synced runtime). For every
+  // other typeName actually used by the project, pull its runtime files
+  // from the upstream-synced assets/exelearning/idevices/<type>/...
   files.push(...await buildTextIdeviceFiles());
+  const extraTypes = collectUsedIdeviceTypes(project).filter(t => t !== 'text');
+  for (const typeName of extraTypes) {
+    files.push(...await buildIdeviceRuntimeFor(typeName));
+  }
   files.push({ name: 'search_index.js', data: buildSearchIndex(project) });
   files.push({ name: 'custom/.keep', data: '' });
 

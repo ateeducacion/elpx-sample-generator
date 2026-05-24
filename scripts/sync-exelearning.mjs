@@ -1,208 +1,197 @@
-import { access, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+/**
+ * Sync eXeLearning runtime assets into `assets/exelearning/` from the
+ * official static-release ZIP published on
+ * https://github.com/exelearning/exelearning/releases.
+ *
+ * Unlike the previous version, which sparse-cloned the source tree, this
+ * one downloads `exelearning-static-vX.Y.Z.zip` (which is exactly what
+ * eXeLearning publishes for offline use of its export runtime) and
+ * unpacks the inner bundles into the layout the generator will inject
+ * into the `.elpx`:
+ *
+ *   assets/exelearning/
+ *     idevices/<type>/...        ← from bundles/idevices.zip
+ *     libs/...                   ← from bundles/libs.zip
+ *     html/<common-js>/...       ← from bundles/common.zip
+ *     content/css/...            ← from bundles/content-css.zip
+ *     themes/<name>/...          ← from bundles/themes/<name>.zip
+ *     content.dtd                ← from the source repo (no DTD in bundle)
+ *     manifest.json              ← what we synced + when
+ *     catalog.json               ← directory listings
+ *
+ * Cached release ZIP under `.cache/exelearning-static/` so reruns are fast.
+ */
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
+import { unzipSync } from 'fflate';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
-const cacheDir = path.join(rootDir, '.cache', 'exelearning-src');
+const cacheDir = path.join(rootDir, '.cache', 'exelearning-static');
 const assetsDir = path.join(rootDir, 'assets', 'exelearning');
-const repoUrl = 'https://github.com/exelearning/exelearning';
-const branch = 'main';
-const command = process.argv[2] || 'all';
-const localRepoCandidates = [
-  process.env.EXELEARNING_REPO_PATH,
-  '/Users/ernesto/Downloads/exelearning',
-  path.join(rootDir, '..', 'exelearning'),
-].filter(Boolean);
 
-let sourceRoot = cacheDir;
-
-async function run(cmd, args, cwd = rootDir) {
-  await new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { cwd, stdio: 'inherit' });
-    child.on('exit', code => {
-      if (code === 0) resolve();
-      else reject(new Error(`${cmd} ${args.join(' ')} failed with exit code ${code}`));
-    });
-    child.on('error', reject);
-  });
-}
+const REPO = 'exelearning/exelearning';
+const RELEASE_TAG = process.env.EXELEARNING_TAG || 'v4.0.0';
+const DTD_PATH = 'public/app/schemas/ode/content.dtd';
 
 async function pathExists(target) {
-  try {
-    await access(target);
-    return true;
-  } catch {
-    return false;
+  try { await access(target); return true; } catch { return false; }
+}
+
+async function fetchReleaseAssetUrl(tag) {
+  const url = `https://api.github.com/repos/${REPO}/releases/tags/${tag}`;
+  const r = await fetch(url, { headers: { Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error(`GitHub API ${r.status} for ${url}`);
+  const json = await r.json();
+  const asset = (json.assets ?? []).find(a => /^exelearning-static-v.*\.zip$/.test(a.name));
+  if (!asset) throw new Error(`No exelearning-static-*.zip asset on release ${tag}`);
+  return asset.browser_download_url;
+}
+
+async function downloadStaticZip(tag) {
+  await mkdir(cacheDir, { recursive: true });
+  const cachePath = path.join(cacheDir, `${tag}.zip`);
+  if (await pathExists(cachePath)) {
+    return new Uint8Array(await readFile(cachePath));
   }
+  const url = await fetchReleaseAssetUrl(tag);
+  console.log(`Downloading ${url}`);
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Failed to download ${url}: ${r.status}`);
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  await writeFile(cachePath, bytes);
+  return bytes;
 }
 
-async function ensureSourceRepo() {
-  for (const candidate of localRepoCandidates) {
-    if (await pathExists(path.join(candidate, 'public', 'files', 'perm', 'themes', 'base'))) {
-      sourceRoot = candidate;
-      return;
-    }
+/** Unpack a nested zip file (as Uint8Array bytes) into a destination dir
+ *  inside assetsDir. Returns the list of file paths written, relative to
+ *  destRel. */
+async function unpackBundle(bundleBytes, destRel) {
+  const destAbs = path.join(assetsDir, destRel);
+  await rm(destAbs, { recursive: true, force: true });
+  await mkdir(destAbs, { recursive: true });
+  const entries = unzipSync(bundleBytes);
+  const written = [];
+  for (const [relPath, fileBytes] of Object.entries(entries)) {
+    // Skip pure-dir entries (zero-byte entries whose name ends with '/').
+    if (relPath.endsWith('/')) continue;
+    const target = path.join(destAbs, relPath);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, fileBytes);
+    written.push(relPath);
   }
+  return written;
+}
 
-  if (await pathExists(path.join(cacheDir, '.git'))) {
-    await run('git', ['-C', cacheDir, 'fetch', 'origin', branch, '--depth', '1']);
-    await run('git', ['-C', cacheDir, 'checkout', '-f', 'FETCH_HEAD']);
-    sourceRoot = cacheDir;
-    return;
+/** Like unpackBundle but the bundle already nests its files inside the
+ *  right top-level segment (e.g. content-css.zip contains content/css/...). */
+async function unpackBundleAtRoot(bundleBytes) {
+  const entries = unzipSync(bundleBytes);
+  const written = [];
+  for (const [relPath, fileBytes] of Object.entries(entries)) {
+    if (relPath.endsWith('/')) continue;
+    const target = path.join(assetsDir, relPath);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, fileBytes);
+    written.push(relPath);
   }
-
-  await mkdir(path.dirname(cacheDir), { recursive: true });
-  await run('git', [
-    'clone',
-    '--depth',
-    '1',
-    '--filter=blob:none',
-    '--sparse',
-    '--branch',
-    branch,
-    repoUrl,
-    cacheDir,
-  ]);
-  await run('git', [
-    '-C',
-    cacheDir,
-    'sparse-checkout',
-    'set',
-    'public/files/perm/themes/base',
-    'public/files/perm/idevices/base',
-    'public/app/schemas/ode',
-  ]);
-  sourceRoot = cacheDir;
+  return written;
 }
 
-async function copyTree(source, destination) {
-  await rm(destination, { recursive: true, force: true });
-  await mkdir(path.dirname(destination), { recursive: true });
-  await cp(source, destination, { recursive: true });
+function pickBundle(staticZipEntries, relPath) {
+  const bytes = staticZipEntries[`static/bundles/${relPath}`];
+  if (!bytes) throw new Error(`Missing bundle in static zip: ${relPath}`);
+  return bytes;
 }
 
-async function listDirectories(dir) {
-  const entries = await readdir(dir, { withFileTypes: true });
-  return entries
-    .filter(entry => entry.isDirectory())
-    .map(entry => entry.name.toLowerCase())
-    .sort();
-}
-
-async function walkFiles(dir, baseDir = dir) {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    if (entry.name.startsWith('.')) continue;
-    const fullPath = path.join(dir, entry.name);
-    const relativePath = path.relative(baseDir, fullPath).replace(/\\/g, '/');
-    if (entry.isDirectory()) {
-      files.push(...await walkFiles(fullPath, baseDir));
-      continue;
-    }
-    files.push(relativePath);
-  }
-  return files.sort();
-}
-
-async function syncThemes() {
-  const source = path.join(sourceRoot, 'public/files/perm/themes/base');
-  const destination = path.join(assetsDir, 'public/files/perm/themes/base');
-  await copyTree(source, destination);
-  return listDirectories(source);
-}
-
-async function syncIdevices() {
-  const source = path.join(sourceRoot, 'public/files/perm/idevices/base');
-  const destination = path.join(assetsDir, 'public/files/perm/idevices/base');
-  await copyTree(source, destination);
-  return listDirectories(source);
-}
-
-async function syncDtd() {
-  const source = path.join(sourceRoot, 'public/app/schemas/ode/content.dtd');
-  const destination = path.join(assetsDir, 'public/app/schemas/ode/content.dtd');
-  await mkdir(path.dirname(destination), { recursive: true });
-  await cp(source, destination);
-}
-
-async function writeManifest(data) {
-  await mkdir(assetsDir, { recursive: true });
-  await writeFile(
-    path.join(assetsDir, 'manifest.json'),
-    `${JSON.stringify(
-      {
-        source: repoUrl,
-        branch,
-        syncedAt: new Date().toISOString(),
-        ...data,
-      },
-      null,
-      2,
-    )}\n`,
-  );
-}
-
-async function writeCatalog() {
-  const themesRoot = path.join(assetsDir, 'public/files/perm/themes/base');
-  const idevicesRoot = path.join(assetsDir, 'public/files/perm/idevices/base');
-  const catalog = {
-    themes: await listDirectories(themesRoot),
-    idevices: await listDirectories(idevicesRoot),
-    themeFiles: await walkFiles(themesRoot),
-    ideviceFiles: await walkFiles(idevicesRoot),
-    dtd: 'public/app/schemas/ode/content.dtd',
-  };
-  await writeFile(path.join(assetsDir, 'catalog.json'), `${JSON.stringify(catalog, null, 2)}\n`);
-}
-
-async function readExistingManifest() {
-  const manifestPath = path.join(assetsDir, 'manifest.json');
-  if (!(await pathExists(manifestPath))) return {};
-  try {
-    const text = await readFile(manifestPath, 'utf8');
-    return JSON.parse(text);
-  } catch {
-    return {};
-  }
+async function downloadDtd(tag) {
+  // The static-release ZIP does not include the DTD, so we fetch it from
+  // GitHub raw at the matching tag.
+  const url = `https://raw.githubusercontent.com/${REPO}/${tag}/${DTD_PATH}`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Failed to fetch DTD: ${r.status} ${url}`);
+  const text = await r.text();
+  const dest = path.join(assetsDir, 'content.dtd');
+  await mkdir(path.dirname(dest), { recursive: true });
+  await writeFile(dest, text);
+  return text.length;
 }
 
 async function main() {
-  await ensureSourceRepo();
-  const existingManifest = await readExistingManifest();
+  await mkdir(assetsDir, { recursive: true });
+  console.log(`eXeLearning release: ${RELEASE_TAG}`);
 
-  const manifest = {};
-  if (command === 'themes' || command === 'all') {
-    manifest.themes = await syncThemes();
-  }
-  if (command === 'idevices' || command === 'all') {
-    manifest.idevices = await syncIdevices();
-  }
-  if (command === 'dtd' || command === 'all') {
-    await syncDtd();
-  }
+  const staticZipBytes = await downloadStaticZip(RELEASE_TAG);
+  const staticEntries = unzipSync(staticZipBytes);
 
-  if (command === 'all') {
-    if (!manifest.themes) manifest.themes = await listDirectories(path.join(sourceRoot, 'public/files/perm/themes/base'));
-    if (!manifest.idevices) manifest.idevices = await listDirectories(path.join(sourceRoot, 'public/files/perm/idevices/base'));
-    await syncDtd();
-  }
+  console.log('Unpacking iDevice runtimes…');
+  const ideviceFiles = await unpackBundle(pickBundle(staticEntries, 'idevices.zip'), 'idevices');
 
-  const syncedAt = new Date().toISOString();
-  const finalManifest = {
-    source: repoUrl,
-    branch,
-    syncedAt,
-    themes: manifest.themes || existingManifest.themes || [],
-    idevices: manifest.idevices || existingManifest.idevices || [],
-    dtd: 'public/app/schemas/ode/content.dtd',
+  console.log('Unpacking libs…');
+  const libFiles = await unpackBundle(pickBundle(staticEntries, 'libs.zip'), 'libs');
+
+  console.log('Unpacking common (html/) …');
+  const commonFiles = await unpackBundle(pickBundle(staticEntries, 'common.zip'), 'html');
+
+  console.log('Unpacking content-css…');
+  // content-css.zip already contains `content/css/...`, so unpack at root.
+  const contentCssFiles = await unpackBundleAtRoot(pickBundle(staticEntries, 'content-css.zip'));
+
+  console.log('Unpacking themes…');
+  const themeNames = [];
+  for (const [path_, bytes] of Object.entries(staticEntries)) {
+    const m = path_.match(/^static\/bundles\/themes\/([^/]+)\.zip$/);
+    if (!m) continue;
+    const name = m[1];
+    themeNames.push(name);
+    await unpackBundle(bytes, `themes/${name}`);
+  }
+  themeNames.sort();
+  console.log(`  themes: ${themeNames.join(', ')}`);
+
+  console.log('Fetching content.dtd from source tree…');
+  const dtdLength = await downloadDtd(RELEASE_TAG);
+
+  const ideviceTypes = unique(
+    ideviceFiles.map(p => p.split('/')[0]).filter(Boolean)
+  ).sort();
+
+  const manifest = {
+    source: `https://github.com/${REPO}`,
+    releaseTag: RELEASE_TAG,
+    staticAsset: `exelearning-static-${RELEASE_TAG}.zip`,
+    syncedAt: new Date().toISOString(),
+    themes: themeNames,
+    idevices: ideviceTypes,
+    dtd: 'content.dtd',
   };
-  await writeManifest(finalManifest);
-  await writeCatalog();
-  console.log(`Synced eXeLearning assets to ${assetsDir}`);
+  await writeFile(
+    path.join(assetsDir, 'manifest.json'),
+    `${JSON.stringify(manifest, null, 2)}\n`,
+  );
+
+  const catalog = {
+    themes: themeNames,
+    idevices: ideviceTypes,
+    ideviceFiles: ideviceFiles.length,
+    libFiles: libFiles.length,
+    commonFiles: commonFiles.length,
+    contentCssFiles: contentCssFiles.length,
+    dtdBytes: dtdLength,
+  };
+  await writeFile(
+    path.join(assetsDir, 'catalog.json'),
+    `${JSON.stringify(catalog, null, 2)}\n`,
+  );
+
+  console.log(`Synced eXeLearning runtime to ${assetsDir}`);
+  console.log(`  ${ideviceTypes.length} iDevice types, ${themeNames.length} themes, ${libFiles.length} lib files`);
+}
+
+function unique(arr) {
+  return Array.from(new Set(arr));
 }
 
 await main();

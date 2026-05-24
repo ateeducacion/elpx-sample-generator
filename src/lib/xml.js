@@ -54,6 +54,10 @@ export function buildContentXml(config, project) {
   lines.push(keyValue('odeProperty', 'pp_addSearchBox', String(meta.searchBox), 2));
   lines.push(keyValue('odeProperty', 'pp_addAccessibilityToolbar', String(meta.accessibility), 2));
   lines.push(keyValue('odeProperty', 'pp_addMathJax', String(meta.mathjax), 2));
+  // pp_theme must mirror <userPreferences>.theme — eXeLearning reads
+  // both on import and uses pp_theme as the runtime hint. If they
+  // disagree, eXe loads a theme whose files we didn't ship.
+  lines.push(keyValue('odeProperty', 'pp_theme', meta.theme, 2));
   lines.push(keyValue('odeProperty', 'pp_globalFont', 'default', 2));
   lines.push(keyValue('odeProperty', 'pp_extraHeadContent', meta.extraHeadContent, 2));
   lines.push(keyValue('odeProperty', 'footer', meta.footerHtml || '', 2));

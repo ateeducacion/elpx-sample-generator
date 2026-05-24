@@ -16,9 +16,11 @@ Genera proyectos `.elpx` aleatorios para [eXeLearning](https://exelearning.net/)
 
 ```bash
 make deps        # instala dependencias con bun
-make download    # sincroniza temas, iDevices y DTD desde eXeLearning
+make download    # descarga exelearning-static-vX.Y.Z.zip y unpacka libs/idevices/themes
 make up          # sirve la app en localhost
 ```
+
+Pinea otra release con `EXELEARNING_TAG=v4.1.0 make download`.
 
 Abre el navegador, ajusta los campos y pulsa **Generar .elpx**.
 
