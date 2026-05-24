@@ -617,17 +617,13 @@ function buildPageTree(config, random, availableThemes = DEFAULT_UPSTREAM_THEME_
 
       const componentCount = config.randomMode ? intBetween(random, 1, Math.max(1, config.components + 1)) : config.components;
       for (let c = 0; c < componentCount; c += 1) {
-        // First component of each block matches the block's declared type
-        // so a block called "Mermaid 1" actually contains a Mermaid
-        // diagram, "LaTeX 1" a LaTeX expression, etc. The remaining
-        // components stay random for variety. The legacy "force image
-        // on first-of-first" override still wins when explicit, to keep
-        // a hero image at the top of the first page.
-        const forceImage = c === 0 && i === 0 && contentTypes.includes('image') && project.assets.length > 0;
-        let componentType;
-        if (forceImage) componentType = 'image';
-        else if (c === 0) componentType = blockType;
-        else componentType = pick(random, contentTypes) || 'text';
+        // First component of each block matches the block's declared
+        // type (so "Mermaid 1" actually contains a Mermaid diagram,
+        // "Tabla 1" a table, "LaTeX 1" a formula, etc.). The remaining
+        // components stay random for variety. Image still appears
+        // wherever the random picker chooses it among non-first slots
+        // and wherever blockType itself is 'image'.
+        const componentType = c === 0 ? blockType : (pick(random, contentTypes) || 'text');
         const idevice = buildRealIdevice(componentType, config, random, project, page, block, c);
         block.components.push(idevice);
       }
