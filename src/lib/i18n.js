@@ -96,6 +96,9 @@ const dictionaries = {
     'status.generated.description': '{filename} ready to download.',
 
     'github.fork': 'Fork me on GitHub',
+
+    'experimental.warning': 'Notice: this feature is in experimental phase. Generated files may contain errors, so reviewing them before use is recommended.',
+    'experimental.dismiss': 'Dismiss warning',
   },
   es: {
     'meta.title': 'Generador ELPX',
@@ -187,6 +190,9 @@ const dictionaries = {
     'status.generated.description': '{filename} listo para descargar.',
 
     'github.fork': 'Hazme un fork en GitHub',
+
+    'experimental.warning': 'Aviso: esta funcionalidad está en fase experimental. Los archivos generados pueden contener errores, por lo que se recomienda revisarlos antes de utilizarlos.',
+    'experimental.dismiss': 'Descartar aviso',
   },
 };
 

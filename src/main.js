@@ -36,6 +36,31 @@ const exportSource = document.getElementById('exportSource');
 const timing = document.getElementById('timing');
 const contentTypes = document.getElementById('contentTypes');
 const generateBtn = document.getElementById('generateBtn');
+const experimentalBanner = document.getElementById('experimentalBanner');
+const experimentalBannerClose = document.getElementById('experimentalBannerClose');
+const EXPERIMENTAL_KEY = 'elpx.experimentalDismissed';
+
+if (experimentalBanner && experimentalBannerClose) {
+  let dismissed = false;
+  try {
+    dismissed = localStorage.getItem(EXPERIMENTAL_KEY) === '1';
+  } catch {
+    dismissed = false;
+  }
+  if (!dismissed) {
+    experimentalBanner.classList.remove('hidden');
+    experimentalBanner.classList.add('flex');
+  }
+  experimentalBannerClose.addEventListener('click', () => {
+    experimentalBanner.classList.add('hidden');
+    experimentalBanner.classList.remove('flex');
+    try {
+      localStorage.setItem(EXPERIMENTAL_KEY, '1');
+    } catch {
+      // ignore
+    }
+  });
+}
 const wizardPrev = document.getElementById('wizardPrev');
 const wizardNext = document.getElementById('wizardNext');
 const wizardLabel = document.getElementById('wizardLabel');
