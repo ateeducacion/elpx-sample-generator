@@ -1,5 +1,17 @@
 import { DEFAULT_CONFIG, mergeConfig, readConfigFromLocation } from './lib/params.js';
 import { buildProjectPackage } from './lib/generator.js';
+import { initI18n, setLang, getLang, t, onLangChange } from './lib/i18n.js';
+
+initI18n();
+const uiLangSelect = document.getElementById('uiLangSelect');
+if (uiLangSelect) {
+  uiLangSelect.value = getLang();
+  uiLangSelect.addEventListener('change', () => setLang(uiLangSelect.value));
+}
+onLangChange(() => {
+  renderImageGallery();
+  updateWizardLabel();
+});
 
 const form = document.getElementById('configForm');
 const title = document.getElementById('title');
@@ -98,7 +110,7 @@ generateBtn.addEventListener('click', async event => {
   const catalog = await catalogReady;
   const result = await buildProjectPackage(config, catalog.themes);
   downloadFile(result.filename, result.zipBytes);
-  flashStatus('Archivo generado', `${result.filename} listo para descargar.`);
+  flashStatus(t('status.generated.title'), t('status.generated.description', { filename: result.filename }));
 });
 
 function applyConfigToForm(config) {
@@ -172,12 +184,12 @@ function readFormConfig() {
 function renderImageGallery() {
   imageGallery.innerHTML = imageUrls.map((url, i) => `
     <div class="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-      <img src="${url}" alt="Imagen ${i + 1}" class="aspect-video w-full object-cover" loading="lazy"
+      <img src="${url}" alt="${t('images.alt')} ${i + 1}" class="aspect-video w-full object-cover" loading="lazy"
         onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-      <div class="hidden aspect-video w-full items-center justify-center bg-slate-100 text-xs text-slate-400">Error</div>
+      <div class="hidden aspect-video w-full items-center justify-center bg-slate-100 text-xs text-slate-400">${t('images.error')}</div>
       <button type="button" data-remove-image="${i}"
         class="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition hover:bg-red-600 group-hover:opacity-100"
-        aria-label="Quitar imagen">
+        aria-label="${t('images.remove')}">
         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
     </div>
@@ -258,5 +270,9 @@ function setWizardStep(step) {
   wizardPrev.disabled = nextStep === 0;
   const isLast = nextStep === WIZARD_STEP_COUNT - 1;
   wizardNext.classList.toggle('hidden', isLast);
-  wizardLabel.textContent = `Paso ${nextStep + 1} de ${WIZARD_STEP_COUNT}`;
+  updateWizardLabel();
+}
+
+function updateWizardLabel() {
+  wizardLabel.textContent = t('wizard.step', { current: currentWizardStep + 1, total: WIZARD_STEP_COUNT });
 }
