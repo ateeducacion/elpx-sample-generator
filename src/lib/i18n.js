@@ -85,7 +85,11 @@ const dictionaries = {
     'wizard.next': 'Next',
     'wizard.step': 'Step {current} of {total}',
 
-    'footer.credit': 'Made with love by Area de Tecnologia Educativa',
+    'footer.madeWithBefore': 'Made with ',
+    'footer.madeWithMiddle': ' by ',
+    'footer.author': 'Área de Tecnología Educativa',
+    'footer.licenseLink': 'AGPL-3.0',
+    'footer.sourceCode': 'Source Code',
 
     'status.generated.title': 'File generated',
     'status.generated.description': '{filename} ready to download.',
@@ -171,7 +175,11 @@ const dictionaries = {
     'wizard.next': 'Siguiente',
     'wizard.step': 'Paso {current} de {total}',
 
-    'footer.credit': 'Hecho con cariño por el Área de Tecnología Educativa',
+    'footer.madeWithBefore': 'Hecho con ',
+    'footer.madeWithMiddle': ' por ',
+    'footer.author': 'Área de Tecnología Educativa',
+    'footer.licenseLink': 'AGPL-3.0',
+    'footer.sourceCode': 'Código',
 
     'status.generated.title': 'Archivo generado',
     'status.generated.description': '{filename} listo para descargar.',

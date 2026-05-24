@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Static ELPX generator for eXeLearning",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "build": "bun run scripts/build.mjs",
     "dev": "bun run scripts/dev-server.mjs",
